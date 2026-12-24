@@ -1,19 +1,4 @@
 #!/usr/bin/env python3
-# Experiment 9 - Shodan IoT scanning
-# Aim: find internet-connected (IoT) devices via Shodan, identify
-#      vulnerabilities, suggest security enhancements.
-#
-# Setup:
-#   pip install shodan
-#   get a free API key at https://account.shodan.io
-#   shodan init <YOUR_API_KEY>
-# Run:
-#   python3 experiment9_shodan.py
-#
-# Note: Shodan indexes devices by their service BANNERS (it is not Nmap -
-#       Nmap actively scans a target you choose; Shodan queries a pre-built index).
-#       Free accounts have limited search credits.
-
 import shodan
 
 API_KEY = "YOUR_API_KEY"      # <-- paste your key here (or rely on 'shodan init')
@@ -38,7 +23,26 @@ except shodan.APIError as e:
 # print(host["ip_str"], host.get("os"), host["ports"])
 # print("Vulns:", host.get("vulns"))
 
+
+# =============================================================================
+# EXPERIMENT 9 - SHODAN IoT SCANNING                 [instructions below]
+# =============================================================================
+# Aim: find internet-connected (IoT) devices via Shodan, identify
+#      vulnerabilities, suggest security enhancements.
+#
+# SETUP
+#   pip install shodan
+#   get a free API key at https://account.shodan.io
+#   shodan init <YOUR_API_KEY>
+# RUN
+#   python3 experiment9_shodan.py
+#
+# NOTE: Shodan indexes devices by their service BANNERS (not Nmap - Nmap actively
+#       scans a target; Shodan queries a pre-built index). Free accounts have
+#       limited search credits.
+#
 # Vulnerabilities to flag: Telnet (23) open, default passwords, outdated firmware,
 #   exposed admin panels, unauthenticated MQTT/databases, known CVE tags.
 # Fixes: change default creds + MFA, close/firewall ports, disable Telnet (use SSH),
 #   patch firmware, disable UPnP, separate IoT VLAN, VPN/firewall, TLS.
+# =============================================================================

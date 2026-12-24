@@ -1,100 +1,83 @@
 ===============================================================================
  EXPERIMENT 7 - CUSTOM KEYLOGGER IN PYTHON (+ ethics & countermeasures)
 ===============================================================================
-Aim : Build a simple keylogger in Python to understand how keystroke-capture
-      works, then discuss its ethical implications and countermeasures.
-      Run ONLY on your own machine, for the demo.
-Code : experiment7_keylogger_pynput.py   (Method A)
-       experiment7_keylogger_keyboard.py (Method B)
 
--------------------------------------------------------------------------------
- WHICH METHOD TO USE  (check this FIRST)
--------------------------------------------------------------------------------
-Run:  echo $XDG_SESSION_TYPE
-  x11      -> Method A (pynput). Simple, no root needed.
-  wayland  -> Method B (keyboard library). Needs root, works on both.
-If Method A captures nothing (no keystrokes.log appears), you are almost
-certainly on Wayland - switch to Method B.
+#############################  COMMANDS (copy-paste)  #########################
 
--------------------------------------------------------------------------------
- METHOD A - pynput  (X11 sessions)
--------------------------------------------------------------------------------
-# 1. Install
+### CHECK SESSION FIRST (decides which method) ###
+echo $XDG_SESSION_TYPE        # x11 -> Method A ; wayland -> Method B
+
+### METHOD A - pynput (X11, no root) ###
 pip install pynput
-# 2. Run the script
 python3 experiment7_keylogger_pynput.py
-# 3. Type a few words anywhere, then press ESC (or Ctrl+C) to stop.
-# 4. View what it captured
+# type, press ESC or Ctrl+C to stop, then:
 cat keystrokes.log
 
-# The code checks for ESC inside on_press and returns False to stop the listener.
-# It also catches Ctrl+C for a clean exit.
-
--------------------------------------------------------------------------------
- METHOD B - keyboard library  (Wayland, or if Method A logs nothing; needs root)
--------------------------------------------------------------------------------
-# 1. Install
+### METHOD B - keyboard library (Wayland, or if A logs nothing; needs root) ###
 pip install keyboard
-# 2. Run as ROOT. The keyboard library reads /dev/input directly.
-#    IMPORTANT: inside a venv, plain "sudo python3" uses the SYSTEM python
-#    (which lacks the module). Point sudo at the venv's python:
 cd ~/key
-sudo .venv/bin/python experiment7_keylogger_keyboard.py
-#    (Alternative: sudo pip install keyboard --break-system-packages
-#                  then: sudo python3 experiment7_keylogger_keyboard.py)
-# 3. Type, press ESC to stop.
-# 4. View the log
+sudo .venv/bin/python experiment7_keylogger_keyboard.py      # venv python, as root
+# (alt: sudo pip install keyboard --break-system-packages; sudo python3 ...)
 cat keystrokes.log
+
+
+###############################################################################
+ INSTRUCTIONS, NOTES & VIVA   (scroll down)
+###############################################################################
+
+Aim : Build a simple keylogger in Python to understand keystroke capture, then
+      discuss ethics and countermeasures. Run ONLY on your own machine.
+Code: experiment7_keylogger_pynput.py (Method A),
+      experiment7_keylogger_keyboard.py (Method B).
+
+-------------------------------------------------------------------------------
+ WHICH METHOD TO USE
+-------------------------------------------------------------------------------
+* echo $XDG_SESSION_TYPE
+    x11     -> Method A (pynput). Simple, no root.
+    wayland -> Method B (keyboard library). Needs root, works on both.
+* No keystrokes.log appears with Method A = nothing captured = you're on Wayland
+  -> switch to Method B.
 
 -------------------------------------------------------------------------------
  HOW IT WORKS
 -------------------------------------------------------------------------------
-* The library installs a SYSTEM-WIDE keyboard hook, so it captures keystrokes
-  no matter which window has focus (terminal, browser, editor...). This is why
-  keyloggers are a confidentiality threat.
-* pynput hooks the display server (X11); it fails on Wayland. The keyboard
+* Both install a SYSTEM-WIDE keyboard hook - they capture keys from ANY window,
+  not just the terminal. That's why a keylogger is a confidentiality threat.
+* pynput hooks the display server (X11) and fails on Wayland. The keyboard
   library reads the kernel input layer (/dev/input), below the display server,
-  so it works everywhere - but that requires root.
-* Real spyware would also HIDE itself, auto-start on boot, and silently send
-  the log out (e.g. email). DESCRIBE these for the viva - do not build them.
-
--------------------------------------------------------------------------------
- EXPECTED OUTPUT
--------------------------------------------------------------------------------
-A file keystrokes.log (in the folder you ran the script from) containing the
-keys you typed. The file is created only on the first key actually captured -
-so "no file" means nothing was captured (usually the Wayland issue above).
+  so it works everywhere - but needs root.
+* VENV TRAP (Method B): plain `sudo python3` uses the SYSTEM python (no module);
+  run `sudo .venv/bin/python ...` so root uses your venv.
+* keystrokes.log is created only on the first key captured, in the folder you
+  ran from. Real spyware would also hide, auto-start and exfiltrate - DESCRIBE
+  these for the viva, don't build them.
 
 -------------------------------------------------------------------------------
  ETHICAL IMPLICATIONS
 -------------------------------------------------------------------------------
 * Captures passwords, messages, card numbers - a severe privacy violation.
-* Legal only with explicit consent (your own device, or authorised monitoring);
-  deploying on others' systems is a crime (IT Act / computer-misuse laws).
-* Dual-use: the same technique powers parental-control / QA tools AND spyware.
+* Legal only with explicit consent; deploying on others' systems is a crime.
+* Dual-use: same technique powers parental-control / QA tools AND spyware.
 
 -------------------------------------------------------------------------------
  COUNTERMEASURES / DETECTION
 -------------------------------------------------------------------------------
-* Anti-malware / EDR that flags keyboard-hooking behaviour.
+* Anti-malware / EDR that flags keyboard hooking.
 * Watch for unknown processes, odd startup entries, unexpected outbound traffic.
-* Password manager + MFA - a stolen password alone is then not enough.
-* On-screen / virtual keyboard for sensitive input.
-* Keep the OS patched; use least-privilege accounts; don't run untrusted files.
+* Password manager + MFA (a stolen password alone then isn't enough).
+* On-screen keyboard for sensitive input; patch the OS; least-privilege accounts.
 
 -------------------------------------------------------------------------------
  TROUBLESHOOTING
 -------------------------------------------------------------------------------
-* No keystrokes.log / ESC ignored -> you're on Wayland; use Method B.
-* "keyboard module not found" under sudo -> sudo used system python; run
-  sudo .venv/bin/python ... instead (see Method B).
-* Permission denied (keyboard lib) -> it needs root; run with sudo.
+* No log / ESC ignored             -> on Wayland; use Method B.
+* "keyboard module not found" (sudo)-> sudo used system python; run sudo .venv/bin/python
+* Permission denied (keyboard lib)  -> it needs root; use sudo.
 
 -------------------------------------------------------------------------------
  LIKELY VIVA QUESTIONS
 -------------------------------------------------------------------------------
-* Hardware vs software keylogger?
-* How does it intercept keys (hooking)?
-* How would an attacker make it persistent / stealthy - and how do you detect each?
-* Why does MFA reduce the impact of a keylogger?
-* When is writing a keylogger legal?
+* Hardware vs software keylogger?  How does it intercept keys (hooking)?
+* How would an attacker make it persistent/stealthy, and how do you detect each?
+* Why does MFA reduce its impact?  When is writing one legal?
