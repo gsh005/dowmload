@@ -1,0 +1,100 @@
+===============================================================================
+ EXPERIMENT 7 - CUSTOM KEYLOGGER IN PYTHON (+ ethics & countermeasures)
+===============================================================================
+Aim : Build a simple keylogger in Python to understand how keystroke-capture
+      works, then discuss its ethical implications and countermeasures.
+      Run ONLY on your own machine, for the demo.
+Code : experiment7_keylogger_pynput.py   (Method A)
+       experiment7_keylogger_keyboard.py (Method B)
+
+-------------------------------------------------------------------------------
+ WHICH METHOD TO USE  (check this FIRST)
+-------------------------------------------------------------------------------
+Run:  echo $XDG_SESSION_TYPE
+  x11      -> Method A (pynput). Simple, no root needed.
+  wayland  -> Method B (keyboard library). Needs root, works on both.
+If Method A captures nothing (no keystrokes.log appears), you are almost
+certainly on Wayland - switch to Method B.
+
+-------------------------------------------------------------------------------
+ METHOD A - pynput  (X11 sessions)
+-------------------------------------------------------------------------------
+# 1. Install
+pip install pynput
+# 2. Run the script
+python3 experiment7_keylogger_pynput.py
+# 3. Type a few words anywhere, then press ESC (or Ctrl+C) to stop.
+# 4. View what it captured
+cat keystrokes.log
+
+# The code checks for ESC inside on_press and returns False to stop the listener.
+# It also catches Ctrl+C for a clean exit.
+
+-------------------------------------------------------------------------------
+ METHOD B - keyboard library  (Wayland, or if Method A logs nothing; needs root)
+-------------------------------------------------------------------------------
+# 1. Install
+pip install keyboard
+# 2. Run as ROOT. The keyboard library reads /dev/input directly.
+#    IMPORTANT: inside a venv, plain "sudo python3" uses the SYSTEM python
+#    (which lacks the module). Point sudo at the venv's python:
+cd ~/key
+sudo .venv/bin/python experiment7_keylogger_keyboard.py
+#    (Alternative: sudo pip install keyboard --break-system-packages
+#                  then: sudo python3 experiment7_keylogger_keyboard.py)
+# 3. Type, press ESC to stop.
+# 4. View the log
+cat keystrokes.log
+
+-------------------------------------------------------------------------------
+ HOW IT WORKS
+-------------------------------------------------------------------------------
+* The library installs a SYSTEM-WIDE keyboard hook, so it captures keystrokes
+  no matter which window has focus (terminal, browser, editor...). This is why
+  keyloggers are a confidentiality threat.
+* pynput hooks the display server (X11); it fails on Wayland. The keyboard
+  library reads the kernel input layer (/dev/input), below the display server,
+  so it works everywhere - but that requires root.
+* Real spyware would also HIDE itself, auto-start on boot, and silently send
+  the log out (e.g. email). DESCRIBE these for the viva - do not build them.
+
+-------------------------------------------------------------------------------
+ EXPECTED OUTPUT
+-------------------------------------------------------------------------------
+A file keystrokes.log (in the folder you ran the script from) containing the
+keys you typed. The file is created only on the first key actually captured -
+so "no file" means nothing was captured (usually the Wayland issue above).
+
+-------------------------------------------------------------------------------
+ ETHICAL IMPLICATIONS
+-------------------------------------------------------------------------------
+* Captures passwords, messages, card numbers - a severe privacy violation.
+* Legal only with explicit consent (your own device, or authorised monitoring);
+  deploying on others' systems is a crime (IT Act / computer-misuse laws).
+* Dual-use: the same technique powers parental-control / QA tools AND spyware.
+
+-------------------------------------------------------------------------------
+ COUNTERMEASURES / DETECTION
+-------------------------------------------------------------------------------
+* Anti-malware / EDR that flags keyboard-hooking behaviour.
+* Watch for unknown processes, odd startup entries, unexpected outbound traffic.
+* Password manager + MFA - a stolen password alone is then not enough.
+* On-screen / virtual keyboard for sensitive input.
+* Keep the OS patched; use least-privilege accounts; don't run untrusted files.
+
+-------------------------------------------------------------------------------
+ TROUBLESHOOTING
+-------------------------------------------------------------------------------
+* No keystrokes.log / ESC ignored -> you're on Wayland; use Method B.
+* "keyboard module not found" under sudo -> sudo used system python; run
+  sudo .venv/bin/python ... instead (see Method B).
+* Permission denied (keyboard lib) -> it needs root; run with sudo.
+
+-------------------------------------------------------------------------------
+ LIKELY VIVA QUESTIONS
+-------------------------------------------------------------------------------
+* Hardware vs software keylogger?
+* How does it intercept keys (hooking)?
+* How would an attacker make it persistent / stealthy - and how do you detect each?
+* Why does MFA reduce the impact of a keylogger?
+* When is writing a keylogger legal?

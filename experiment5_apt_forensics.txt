@@ -1,0 +1,90 @@
+===============================================================================
+ EXPERIMENT 5 - CAPTURE & ANALYSE APT TRAFFIC (NETWORK FORENSICS)
+===============================================================================
+Aim : Capture traffic from a simulated Advanced Persistent Threat and
+      reconstruct the attack timeline using network forensic tools.
+Tools: Wireshark, NetworkMiner, Snort, tcpdump. Often you analyse a given .pcap.
+
+NOTE: This is an ANALYSIS task done in the GUI - there is no single script to
+      run. You drive Wireshark/NetworkMiner and read the traffic.
+
+-------------------------------------------------------------------------------
+ KEY CONCEPTS (say these in the viva)
+-------------------------------------------------------------------------------
+* APT = a stealthy, long-term, targeted intrusion. Typical phases:
+    recon -> delivery / initial compromise -> C2 foothold ->
+    lateral movement -> data exfiltration.
+* C2 (Command & Control) = the attacker's server the malware talks back to.
+* Beaconing = malware "phoning home" at regular intervals (small, periodic
+  outbound packets).
+* IoC (Indicator of Compromise) = an artefact proving a breach (bad IP/domain,
+  file hash, odd user-agent) - feed these into your firewall/IDS afterwards.
+
+-------------------------------------------------------------------------------
+ CHEAT SHEET USE
+-------------------------------------------------------------------------------
+This experiment is almost entirely Wireshark DISPLAY FILTERS - lean on the
+Wireshark cheat sheet for every step below.
+
+-------------------------------------------------------------------------------
+ STEP-BY-STEP
+-------------------------------------------------------------------------------
+# 1. Capture traffic (skip if you were given a .pcap). Ctrl+C after the attack runs.
+sudo tcpdump -i eth0 -w apt_capture.pcap
+
+# 2. Open the capture in Wireshark:
+wireshark apt_capture.pcap        # or File > Open
+
+# 3. Get the big picture (menus):
+#    Statistics > Protocol Hierarchy   -> odd protocols
+#    Statistics > Conversations        -> top talkers, sort by bytes
+
+# 4. Spot the RECON phase - port/SYN scans (display filter):
+#      tcp.flags.syn == 1 and tcp.flags.ack == 0
+
+# 5. Find DELIVERY / C2 traffic - web and DNS:
+#      http.request          (downloads, callbacks)
+#      dns                   (look for random/odd domains = DGA / DNS tunnelling)
+
+# 6. Isolate a suspect host:
+#      ip.addr == <suspect-ip>
+
+# 7. Read a full session: right-click a packet > Follow > TCP Stream
+#    -> reveals commands, credentials, payloads in clear text.
+
+# 8. Extract files/artefacts with NetworkMiner: open the SAME pcap; it auto-carves
+#    Hosts, Files, Images and Credentials tabs - great for proving exfiltration.
+
+# 9. Spot EXFILTRATION - large/steady outbound flows:
+#      tcp.port == 443       (or ftp-data, smb2); sort Conversations by bytes
+
+# 10. Build the TIMELINE - order events by packet time:
+#     who scanned (recon) -> when the payload was delivered -> when C2 beaconing
+#     started -> when data left (exfiltration).
+
+-------------------------------------------------------------------------------
+ EXPECTED OUTPUT
+-------------------------------------------------------------------------------
+A reconstructed timeline, e.g.:
+  T0  recon scan from attacker X
+  T1  malicious HTTP download (delivery)
+  T2  periodic C2 beacons to domain Y
+  T3  large outbound transfer (exfiltration)
+plus any files/credentials NetworkMiner recovered.
+
+-------------------------------------------------------------------------------
+ TROUBLESHOOTING
+-------------------------------------------------------------------------------
+* No capture / empty    -> wrong interface in tcpdump (-i); check with ip a.
+* Too much traffic      -> use display filters to narrow to one host/protocol.
+* Can't read a stream   -> it may be encrypted (TLS); note the SNI/cert instead.
+
+-------------------------------------------------------------------------------
+ LIKELY VIVA QUESTIONS
+-------------------------------------------------------------------------------
+* What makes an attack an APT (vs ordinary malware)?
+* What is C2 and 'beaconing'?
+* How would you spot data exfiltration in a capture?
+* What is DNS tunnelling?
+* Wireshark vs NetworkMiner? (live/deep analysis vs automated file/artefact extraction)
+* What are IoCs and how are they reused in defence?

@@ -1,0 +1,92 @@
+===============================================================================
+ EXPERIMENT 9 - SHODAN IoT SCANNING SCRIPT
+===============================================================================
+Aim : Write a script to automate scanning for IoT devices on a network using
+      Shodan, identify vulnerabilities, and suggest security enhancements.
+Code : experiment9_shodan.py
+
+-------------------------------------------------------------------------------
+ WHAT SHODAN IS  (say this in the viva)
+-------------------------------------------------------------------------------
+* A search engine that indexes INTERNET-CONNECTED DEVICES (webcams, routers,
+  ICS/SCADA, databases) by their service BANNERS - not web pages.
+* Shodan vs Nmap: Shodan queries a PRE-BUILT global index (passive, fast);
+  Nmap ACTIVELY scans a target you point it at. You query Shodan's existing
+  data; the free tier does not live-scan for you.
+
+-------------------------------------------------------------------------------
+ SETUP
+-------------------------------------------------------------------------------
+# 1. Install the library
+pip install shodan
+# 2. Create a free account and copy your API key:
+#       https://account.shodan.io
+# 3. Store the key (or paste it into the script's API_KEY variable)
+shodan init <YOUR_API_KEY>
+# 4. Quick CLI test (optional)
+shodan myip
+shodan count webcam            # how many results exist (doesn't use search credits)
+
+-------------------------------------------------------------------------------
+ PART A - RUN THE SCRIPT
+-------------------------------------------------------------------------------
+# Edit experiment9_shodan.py and paste your key into API_KEY, then:
+python3 experiment9_shodan.py
+# It searches for a device type and prints IP, port, org and the banner for the
+# first 10 matches. Change the 'query' variable to explore:
+#   "webcam"            generic webcams
+#   "port:23"           open Telnet (classic IoT weakness)
+#   "RouterOS"          MikroTik routers
+#   "MQTT"              IoT message brokers
+#   "default password"  banners advertising default creds
+
+-------------------------------------------------------------------------------
+ PART B - LOOK UP A SINGLE HOST (open ports, versions, CVEs)
+-------------------------------------------------------------------------------
+# Uncomment the host section at the bottom of the script, or run in python3:
+#   import shodan
+#   api = shodan.Shodan("YOUR_API_KEY")
+#   host = api.host("8.8.8.8")
+#   print(host["ip_str"], host.get("os"), host["ports"])
+#   print("Vulns:", host.get("vulns"))     # list of known CVEs, if any
+
+-------------------------------------------------------------------------------
+ IDENTIFYING VULNERABILITIES (what to report)
+-------------------------------------------------------------------------------
+* Open Telnet (port 23), FTP (21), or other legacy services.
+* Default / weak credentials advertised in banners.
+* Outdated firmware / software versions.
+* Exposed admin panels and unauthenticated MQTT / databases.
+* Known CVE tags in host['vulns'].
+
+-------------------------------------------------------------------------------
+ SECURITY ENHANCEMENTS TO SUGGEST
+-------------------------------------------------------------------------------
+* Change default credentials; enforce strong passwords + MFA.
+* Close / firewall unneeded ports; disable Telnet, use SSH.
+* Keep firmware patched; disable UPnP.
+* Put IoT devices on a separate VLAN; behind a VPN/firewall, not directly online.
+* Encrypt traffic with TLS.
+
+-------------------------------------------------------------------------------
+ EXPECTED OUTPUT
+-------------------------------------------------------------------------------
+A printed list of discovered devices (IP, port, product, org) with their banners,
+from which you flag weaknesses and give a remediation note for each.
+
+-------------------------------------------------------------------------------
+ TROUBLESHOOTING
+-------------------------------------------------------------------------------
+* "Invalid API key"       -> re-run shodan init, or fix API_KEY in the script.
+* "No query credits"      -> free tier is limited; use 'shodan count', 'shodan
+                             host <ip>', or the website search instead.
+* "No module named shodan"-> pip install shodan (in your active venv).
+
+-------------------------------------------------------------------------------
+ LIKELY VIVA QUESTIONS
+-------------------------------------------------------------------------------
+* Shodan vs Nmap? (pre-built index / passive vs active scanning)
+* Why are IoT devices especially vulnerable?
+* What is a service banner and how does Shodan use it?
+* Legal / ethical limits of using Shodan?
+* A real IoT-abuse example? (Mirai botnet - default-password IoT used for DDoS)
